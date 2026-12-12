@@ -10,7 +10,9 @@ field, a custom code hook, or a `generator.yaml` key to see:
 
 ![Hovering a Spec field](docs/spec-field.png)
 
-![Hovering a package nickname](docs/package-outline.png)
+| Package outline, with a function opened | Dark mode |
+|---|---|
+| ![Hovering a package nickname](docs/package-outline.png) | ![Dark mode](docs/dark-mode.png) |
 
 > This is a personal project, not an official part of ACK.
 

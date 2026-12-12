@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         ACK Hover Glossary
 // @namespace    https://github.com/sapphirew/ack-hover-glossary
-// @version      1.1.0
+// @version      1.2.0
 // @description  Hover over names in aws-controllers-k8s code on GitHub (svcapitypes, ko, rm, f0f1elem, Spec fields, hooks, generator.yaml keys…) to see a plain-English explanation.
 // @match        https://github.com/*
 // @homepageURL  https://github.com/sapphirew/ack-hover-glossary
@@ -1004,54 +1004,119 @@
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.innerHTML = `
   <style>
-    .tip{position:fixed;max-width:560px;min-width:240px;overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;display:none;
-      font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-      color:var(--fgColor-default,#1f2328);background:var(--bgColor-default,#fff);
-      border:1px solid var(--borderColor-default,#d0d7de);border-left:4px solid var(--c);
-      border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 12px 10px;}
-    .tip.show{display:block;animation:in .12s ease-out}
-    @keyframes in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-    .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px}
-    .w{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--c);word-break:break-all}
-    .cat{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--fgColor-muted,#59636e);white-space:nowrap}
-    code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bgColor-muted,#f6f8fa);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
-    ol{margin:6px 0 6px 18px;padding:0} li{margin:1px 0}
-    .here{margin-top:6px;font-size:12px;color:var(--fgColor-muted,#59636e)}
-    .links{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px}
-    a{color:var(--fgColor-accent,#0969da);text-decoration:none} a:hover{text-decoration:underline}
-    .defs{margin-top:8px;padding-top:6px;border-top:1px dashed var(--borderColor-default,#d0d7de);font-size:12px}
-    .defs .lbl{color:var(--fgColor-muted,#59636e);margin-right:6px}
-    .defs a{display:block;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
-    .defs .di{display:flex;align-items:baseline;gap:6px}
-    .defs .tab{all:unset;cursor:pointer;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--fgColor-accent,#0969da);overflow-wrap:anywhere;padding:1px 4px;margin-left:-4px;border-radius:4px}
-    .defs .tab:hover{background:var(--bgColor-accent-muted,rgba(84,174,255,.15))}
-    .defs .di.on .tab{font-weight:700;background:var(--bgColor-accent-muted,rgba(84,174,255,.15))}
-    .defs .di.on .tab::before{content:"▸ "}
-    .defs .tab.nopv{cursor:default;color:var(--fgColor-default,#1f2328)}
-    .defs .tab.nopv:hover{background:none}
-    .defs a.open{display:inline;font-size:12px;padding:0 4px;border-radius:4px}
-    .defs a.open:hover{background:var(--bgColor-accent-muted,rgba(84,174,255,.15));text-decoration:none}
-    .defs .lbl i{font-style:normal;opacity:.75}
-    .pv{margin-top:6px}
-    .pv a.pvlink{display:block;text-decoration:none!important;color:inherit;font-weight:400}
-    .pvcode{max-height:320px;overflow:auto;background:var(--bgColor-muted,#f6f8fa);border:1px solid var(--borderColor-default,#d0d7de);border-radius:6px;padding:6px 0;font:11.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
-    .pvcode:hover{border-color:var(--fgColor-accent,#0969da)}
-    .row{display:flex;white-space:pre;padding-right:10px}
-    .pv a.rowlink{display:flex;font:inherit;text-decoration:none!important;color:inherit}
-    .pv a.rowlink:hover{background:var(--bgColor-accent-muted,rgba(84,174,255,.15))}
-    .pv a.rowlink.open{background:var(--bgColor-accent-muted,rgba(84,174,255,.15));font-weight:600}
-    .odetail{margin:2px 0 6px 18px;border-left:3px solid var(--c);background:var(--bgColor-default,#fff);border-radius:0 4px 4px 0;padding:4px 0}
-    .odetail .row .ln{width:36px}
-    .row.def{background:var(--bgColor-attention-muted,rgba(255,213,0,.2))}
-    .ln{flex:none;width:44px;text-align:right;padding-right:10px;color:var(--fgColor-muted,#59636e);user-select:none;opacity:.7}
-    .code{flex:1;color:var(--fgColor-default,#1f2328)}
-    .sep{border-top:1px dashed var(--borderColor-default,#d0d7de);margin:4px 0}
-    .code .c{color:var(--fgColor-muted,#6e7781);font-style:italic}
-    .code .s{color:#0a7a3a}
-    .code .k{color:#cf222e}
-    .code .t{color:#8250df}
-    .defs .wait{color:var(--fgColor-muted,#59636e);font-style:italic}
-    .ft{margin-top:6px;font-size:10.5px;color:var(--fgColor-muted,#59636e)}
+    /* ---------- "specimen card" ---------- */
+    .tip{
+      --paper:#fbf8f1; --ink:#1d1b17; --muted:#6f685b; --rule:#e4dccb; --chip:#f1ebdd;
+      --well:#1c1a16; --well-ink:#ece6d8; --well-dim:#7f786a; --well-rule:#2f2c26;
+      --serif: ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      position:fixed; display:none; pointer-events:auto;
+      width:max-content; min-width:300px; max-width:540px;
+      overflow-y:auto; overscroll-behavior:contain;
+      color:var(--ink); background:var(--paper);
+      border:1px solid var(--rule); border-radius:3px;
+      box-shadow: 7px 7px 0 -1px color-mix(in srgb, var(--c) 30%, transparent),
+                  0 18px 40px -14px rgba(20,16,8,.45), 0 2px 6px rgba(20,16,8,.08);
+      font:13px/1.55 var(--sans);
+    }
+    .tip[data-theme=dark]{
+      --paper:#1b1a17; --ink:#ece6d8; --muted:#a39b8b; --rule:#37332c; --chip:#26241f;
+      --well:#100f0d; --well-ink:#ece6d8; --well-dim:#6f685b; --well-rule:#24221d;
+      box-shadow: 7px 7px 0 -1px color-mix(in srgb, var(--c) 38%, transparent),
+                  0 18px 44px -12px rgba(0,0,0,.7);
+    }
+    .tip[data-theme=dark] .well{box-shadow:inset 0 0 0 1px #34302a}
+    .tip[data-theme=dark] .tab.on{border-color:#34302a; border-bottom-color:var(--well)}
+    .tip.show{display:flex; animation:card-in .16s cubic-bezier(.2,.8,.2,1) both}
+    @keyframes card-in{from{opacity:0; transform:translateY(5px) scale(.985)} to{opacity:1; transform:none}}
+
+    /* the coloured spine with the vertical label */
+    .spine{flex:none; width:22px; background:var(--c); position:sticky; top:0; align-self:stretch;
+      display:flex; align-items:flex-start; justify-content:center; padding-top:12px;
+      transform-origin:top; animation:spine-in .28s .04s cubic-bezier(.2,.8,.2,1) both}
+    .spine span{writing-mode:vertical-rl; transform:rotate(180deg); font:700 9.5px/1 var(--mono);
+      letter-spacing:.22em; text-transform:uppercase; color:#fff; white-space:nowrap; opacity:.95}
+    @keyframes spine-in{from{transform:scaleY(.2); opacity:.3} to{transform:none; opacity:1}}
+    .main{flex:1; min-width:0; padding:11px 14px 9px 14px}
+
+    /* header */
+    .crumbs{font:11px/1.4 var(--mono); color:var(--muted); margin-bottom:3px; overflow-wrap:anywhere}
+    .crumbs i{font-style:normal; opacity:.55; margin:0 3px}
+    .crumbs b{color:var(--c); font-weight:600}
+    .w{margin:0; font:700 17px/1.2 var(--mono); letter-spacing:-.01em; color:var(--ink); overflow-wrap:anywhere}
+    .w::after{content:""; display:block; width:28px; height:2px; background:var(--c); margin-top:6px; border-radius:2px}
+    .kind{font:italic 12px/1.3 var(--serif); color:var(--muted); margin-top:6px}
+
+    /* body */
+    .body{margin-top:8px; font:13.5px/1.55 var(--serif); color:var(--ink); max-width:62ch}
+    .body b{font-weight:700}
+    code{font:11.5px var(--mono); background:var(--chip); padding:1px 5px; border-radius:3px;
+      border:1px solid color-mix(in srgb, var(--rule) 70%, transparent); overflow-wrap:anywhere}
+    ol{margin:6px 0 6px 0; padding-left:20px} li{margin:2px 0}
+    .here{margin-top:8px; font:12px var(--sans); color:var(--muted)}
+    a{color:inherit; text-decoration:none}
+    .ext{margin-top:8px; display:flex; flex-wrap:wrap; gap:6px}
+    .ext a{font:11.5px var(--mono); padding:2px 8px; border:1px solid var(--rule); border-radius:99px; color:var(--muted)}
+    .ext a:hover{color:var(--ink); border-color:var(--c)}
+
+    /* definitions */
+    .defs{margin-top:11px; padding-top:9px; border-top:1px solid var(--rule)}
+    .dhead{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:6px}
+    .dhead .t{font:700 9.5px var(--mono); letter-spacing:.18em; text-transform:uppercase; color:var(--muted)}
+    .dhead .hint{font:italic 11px var(--serif); color:var(--muted)}
+    .tabs{display:flex; flex-wrap:wrap; gap:4px 4px; margin-bottom:-1px; position:relative; z-index:1}
+    .tab{all:unset; box-sizing:border-box; cursor:pointer; display:inline-flex; align-items:baseline; gap:6px;
+      font:600 11.5px/1.3 var(--mono); color:var(--muted); padding:5px 9px 6px; border:1px solid var(--rule);
+      border-bottom-color:transparent; border-radius:4px 4px 0 0; background:var(--chip); max-width:100%;
+      transition:color .12s, background .12s}
+    .tab small{font:400 10.5px var(--mono); opacity:.7}
+    .tab:hover{color:var(--ink)}
+    .tab.on{background:var(--well); color:var(--well-ink); border-color:var(--well)}
+    .tab.on::before{content:""; width:6px; height:6px; border-radius:50%; background:var(--c); align-self:center}
+    .tab.folder{border-style:dashed; background:transparent; border-bottom-color:transparent}
+    .tab.folder:hover{border-color:var(--c)}
+    .well{background:var(--well); color:var(--well-ink); border-radius:0 4px 4px 4px; overflow:hidden}
+    .wellbar{display:flex; justify-content:space-between; gap:10px; align-items:center;
+      padding:6px 10px 5px; border-bottom:1px solid var(--well-rule); font:11px var(--mono); color:var(--well-dim)}
+    .wellbar a{color:var(--well-ink); overflow-wrap:anywhere} .wellbar a:hover{color:#fff; text-decoration:underline}
+    .wellbar .go{flex:none; color:var(--well-dim)} .wellbar a:hover + .go, .wellbar .go:hover{color:var(--c)}
+    .pv{animation:fade .14s ease both}
+    @keyframes fade{from{opacity:0} to{opacity:1}}
+    .pv a.pvlink{display:block}
+    .pvcode{max-height:300px; overflow:auto; padding:6px 0 8px; font:11.5px/1.6 var(--mono)}
+    .row{display:flex; white-space:pre; padding-right:12px; border-left:2px solid transparent}
+    .pv a.rowlink{display:flex; font:inherit; color:inherit}
+    .pv a.rowlink:hover{background:rgba(255,255,255,.05)}
+    .pv a.rowlink.open{background:rgba(255,255,255,.07); border-left-color:var(--c)}
+    .row.def{background:color-mix(in srgb, var(--c) 18%, transparent); border-left-color:var(--c)}
+    .ln{flex:none; width:42px; text-align:right; padding-right:12px; color:var(--well-dim); user-select:none}
+    .code{flex:1; color:var(--well-ink)}
+    .code .c{color:#8f8877; font-style:italic}
+    .code .s{color:#b9d48c}
+    .code .k{color:#ff9a76}
+    .code .t{color:#cfa8ff}
+    .sep{border-top:1px dashed var(--well-rule); margin:6px 0}
+    .more .code{color:var(--well-dim)}
+    .odetail{margin:2px 10px 8px 26px; border-left:2px solid var(--c); background:rgba(255,255,255,.035); border-radius:0 3px 3px 0; padding:4px 0}
+    .odetail .row{border-left:0} .odetail .ln{width:34px}
+    .odetail .row.def{background:color-mix(in srgb, var(--c) 16%, transparent)}
+    .pvcode::-webkit-scrollbar{width:8px; height:8px} .pvcode::-webkit-scrollbar-thumb{background:#3a362f; border-radius:8px}
+
+    /* loading skeleton */
+    .skel{padding:10px 12px; display:grid; gap:7px}
+    .skel i{display:block; height:8px; border-radius:4px;
+      background:linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,.16), rgba(255,255,255,.06));
+      background-size:200% 100%; animation:shimmer 1.1s linear infinite}
+    .skel i:nth-child(1){width:46%} .skel i:nth-child(2){width:78%} .skel i:nth-child(3){width:62%}
+    @keyframes shimmer{from{background-position:200% 0} to{background-position:-200% 0}}
+
+    /* footer */
+    .ft{margin-top:9px; display:flex; gap:12px; font:10.5px var(--sans); color:var(--muted)}
+    kbd{font:600 9.5px var(--mono); padding:1px 5px; border:1px solid var(--rule); border-bottom-width:2px; border-radius:3px; background:var(--chip); color:var(--ink)}
+    .ft .brand{margin-left:auto; font:italic 11px var(--serif)}
+
+    @media (prefers-reduced-motion: reduce){ .tip.show,.spine,.pv{animation:none} .skel i{animation:none} }
   </style>
   <div class="tip" role="tooltip"></div>`;
   const tip = shadow.querySelector('.tip');
@@ -1124,15 +1189,33 @@
     scroller.addEventListener('mouseleave', () => clearTimeout(timer));
   }
 
+  const SPINE = { gen: 'generated', rt: 'runtime', sdk: 'aws sdk', k8s: 'kubernetes', cfg: 'config' };
+  function pageIsDark() {
+    const m = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g);
+    if (!m) return false;
+    const [r, g, b] = m.map(Number);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) < 110;
+  }
+  const baseName = p => p.replace(/\/+$/, '').split('/').pop();
+
   function showTip(info, w) {
     const c = CATS[info.cat];
     tip.style.setProperty('--c', c.color);
+    tip.dataset.theme = pageIsDark() ? 'dark' : 'light';
+    const crumbs = (w.chain || []).length
+      ? `<div class="crumbs">${w.chain.map(esc).join('<i>›</i>')}<i>›</i><b>${esc(info.word)}</b></div>` : '';
     tip.innerHTML =
-      `<div class="hd"><span class="w">${esc(info.word)}</span><span class="cat">${esc(c.label)}</span></div>` +
-      `<div>${info.html}</div>` +
-      (info.links.length ? `<div class="links">${info.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a>`).join('')}</div>` : '') +
-      `<div class="defs"><span class="lbl">Defined in:</span><span class="wait">looking it up…</span></div>` +
-      `<div class="ft">ACK Hover Glossary · Esc to close</div>`;
+      `<div class="spine"><span>${esc(SPINE[info.cat])}</span></div>` +
+      `<div class="main">` +
+        crumbs +
+        `<h1 class="w">${esc(info.word)}</h1>` +
+        `<div class="kind">${esc(c.label)}</div>` +
+        `<div class="body">${info.html}</div>` +
+        (info.links.length ? `<div class="ext">${info.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a>`).join('')}</div>` : '') +
+        `<section class="defs"><div class="dhead"><span class="t">Defined in</span></div>` +
+          `<div class="well"><div class="skel"><i></i><i></i><i></i></div></div></section>` +
+        `<div class="ft"><span><kbd>esc</kbd> close</span><span><kbd>click</kbd> code opens GitHub</span><span class="brand">ACK Hover Glossary</span></div>` +
+      `</div>`;
     tip.classList.add('show');
     placeTip(w);
     const token = current;
@@ -1140,34 +1223,42 @@
       if (current !== token) return;               // the mouse has moved on
       const box = tip.querySelector('.defs');
       if (!box) return;
-      if (!defs.length) { box.remove(); }
-      else {
-        const nPv = defs.filter(d => d[2]).length;
-        box.innerHTML = `<span class="lbl">Defined in:${nPv > 1 ? ' <i>(rest on a file to preview it)</i>' : ''}</span>` + defs.map(([t, u, pv], i) =>
-          `<div class="di${pv ? ' has-pv' : ''}" data-i="${i}">` +
-            (pv ? `<button type="button" class="tab" data-i="${i}">${esc(t)}</button>` : `<span class="tab nopv">${esc(t)}</span>`) +
-            `<a class="open" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="Open on GitHub">↗</a></div>`).join('') +
-          '<div class="pv"></div>';
-        const pvBox = box.querySelector('.pv');
-        const showPv = i => {
-          const d = defs[i];
-          box.querySelectorAll('.di').forEach(el => el.classList.toggle('on', +el.dataset.i === i));
-          pvBox.innerHTML = d && d[2] ? renderPreview(d[2], d[1]) : '';
-          pvBox.style.display = d && d[2] ? '' : 'none';
-          if (d && d[2]) wireOutline(pvBox, d[2]);
-          placeTip(w);
-        };
-        // Switch files after resting on a name for a moment, so passing over the
-        // names on the way down to the preview doesn't change it. Click = instant.
-        let tabTimer = null;
-        box.querySelectorAll('button.tab').forEach(b => {
-          b.addEventListener('mouseenter', () => { clearTimeout(tabTimer); tabTimer = setTimeout(() => showPv(+b.dataset.i), 450); });
-          b.addEventListener('mouseleave', () => clearTimeout(tabTimer));
-          b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(tabTimer); showPv(+b.dataset.i); });
-        });
-        showPv(defs.findIndex(d => d[2]) >= 0 ? defs.findIndex(d => d[2]) : 0);
-      }
-      placeTip(w);
+      if (!defs.length) { box.remove(); placeTip(w); return; }
+      const nPv = defs.filter(d => d[2]).length;
+      box.innerHTML =
+        `<div class="dhead"><span class="t">Defined in</span>${nPv > 1 ? '<span class="hint">rest on a tab to switch</span>' : ''}</div>` +
+        `<div class="tabs">` + defs.map(([t, u, pv], i) => {
+          const isFolder = /\/tree\//.test(u);
+          const name = baseName(decodeURIComponent(u.replace(/#.*$/, '')));
+          const ln = (u.match(/#L(\d+)/) || [])[1];
+          if (isFolder || !pv) return `<a class="tab folder" href="${esc(u)}" target="_blank" rel="noopener noreferrer" title="${esc(t)}${pv ? '' : ' (no preview)'}">${esc(name)}${isFolder ? '/' : ''} <small>↗</small></a>`;
+          return `<button type="button" class="tab" data-i="${i}" title="${esc(t)}">${esc(name)}${ln ? `<small>:${ln}</small>` : ''}</button>`;
+        }).join('') + `</div>` +
+        `<div class="well"><div class="wellbar"></div><div class="pv"></div></div>`;
+      const pvBox = box.querySelector('.pv');
+      const bar = box.querySelector('.wellbar');
+      const well = box.querySelector('.well');
+      const showPv = i => {
+        const d = defs[i];
+        box.querySelectorAll('button.tab').forEach(el => el.classList.toggle('on', +el.dataset.i === i));
+        if (!d || !d[2]) { well.style.display = 'none'; placeTip(w); return; }
+        well.style.display = '';
+        bar.innerHTML = `<a href="${esc(d[1])}" target="_blank" rel="noopener noreferrer">${esc(d[0])}</a><span class="go">↗</span>`;
+        pvBox.style.animation = 'none'; void pvBox.offsetWidth; pvBox.style.animation = '';
+        pvBox.innerHTML = renderPreview(d[2], d[1]);
+        wireOutline(pvBox, d[2]);
+        placeTip(w);
+      };
+      // Switch tabs after resting on one for a moment, so passing over them on
+      // the way down to the code doesn't change it. Click = instant.
+      let tabTimer = null;
+      box.querySelectorAll('button.tab').forEach(b => {
+        b.addEventListener('mouseenter', () => { clearTimeout(tabTimer); tabTimer = setTimeout(() => showPv(+b.dataset.i), 450); });
+        b.addEventListener('mouseleave', () => clearTimeout(tabTimer));
+        b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(tabTimer); showPv(+b.dataset.i); });
+      });
+      const first = defs.findIndex(d => d[2]);
+      if (first >= 0) showPv(first); else { well.remove(); placeTip(w); }
     });
   }
   function placeTip(w) {
@@ -1199,16 +1290,16 @@
    * ------------------------------------------------------------------ */
   const HL = typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight === 'function';
   const css = `
-    ::highlight(ack-hover){background-color:rgba(255,200,0,.35);}
+    ${Object.entries(CATS).map(([k, c]) => `::highlight(ack-hover-${k}){background-color:${c.color}33;}`).join('\n')}
     ${Object.entries(CATS).map(([k, c]) => `::highlight(ack-${k}){text-decoration:underline dotted ${c.color};text-decoration-thickness:1.5px;text-underline-offset:3px;}`).join('\n')}
   `;
   if (typeof GM_addStyle === 'function') GM_addStyle(css);
   else { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
 
-  function setHover(range) {
+  function setHover(range, cat) {
     if (!HL) return;
-    if (range) CSS.highlights.set('ack-hover', new Highlight(range));
-    else CSS.highlights.delete('ack-hover');
+    for (const k of Object.keys(CATS)) CSS.highlights.delete('ack-hover-' + k);
+    if (range) CSS.highlights.set('ack-hover-' + (cat || 'gen'), new Highlight(range));
   }
 
   // Underline every known name in code on the page
@@ -1297,7 +1388,7 @@
     clearTimeout(hideTimer);
     if (current && current.node === w.node && current.s === w.s) return;
     current = { node: w.node, s: w.s };
-    setHover(w.range);
+    setHover(w.range, info.cat);
     showTip(info, w);
   }
 
